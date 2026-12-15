@@ -142,6 +142,10 @@ auto-generated release PR tags the release and publishes to npm. See
 5. Open a PR with a clear description and a Conventional Commit title; link related issues.
 6. Be responsive to review feedback.
 
+Dependabot PRs are the exception: they are approved and squash-merged automatically once CI
+passes (see [`dependabot-auto-merge.yml`](.github/workflows/dependabot-auto-merge.yml)). If
+you push to a Dependabot branch yourself, merging it is up to a maintainer.
+
 If you work with [Claude Code](https://claude.com/claude-code), the repo ships subagents
 that mirror our review gates — run `code-quality-reviewer` on your diff, and
 `transport-conformance-checker` for any transport change. These encode the same rules a

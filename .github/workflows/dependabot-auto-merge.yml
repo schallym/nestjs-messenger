@@ -1,0 +1,58 @@
+name: Dependabot auto-merge
+
+# Approves and squash-merges a Dependabot PR once the whole CI workflow has passed on it.
+#
+# Why `workflow_run` and not GitHub's native auto-merge: the `main` ruleset has no required
+# status checks, so native auto-merge would not wait for CI. Here CI success is the trigger.
+#
+# Why PAT_TOKEN and not GITHUB_TOKEN: pushes made with GITHUB_TOKEN do not trigger other
+# workflows, so release.yml would never see the merged `fix(deps)` commits.
+#
+# This runs with secrets in the context of main: never check out or execute PR code here.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  merge:
+    name: Approve and merge
+    runs-on: ubuntu-latest
+    # `actor` is whoever pushed the commit CI ran on: if a maintainer pushes to a Dependabot
+    # branch (e.g. to adapt code to a breaking bump), merging it is left to them. Re-running
+    # a flaky CI job keeps the original actor, so those PRs are still merged.
+    if: >-
+      github.repository == 'schallym/nestjs-messenger' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.actor.login == 'dependabot[bot]' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    steps:
+      - name: Approve and squash-merge the PR
+        env:
+          GH_TOKEN: ${{ secrets.PAT_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          pr=$(gh pr list --head "$HEAD_BRANCH" --base main --state open \
+            --json number,author,headRefOid \
+            --jq '.[] | select(.author.login == "app/dependabot" and .headRefOid == env.HEAD_SHA) | .number')
+
+          if [ -z "$pr" ]; then
+            echo "::notice::No open Dependabot PR at $HEAD_SHA: it was closed, or updated since this CI run."
+            exit 0
+          fi
+
+          gh pr review "$pr" --approve --body "CI passed, merging automatically."
+
+          if ! gh pr merge "$pr" --squash --match-head-commit "$HEAD_SHA"; then
+            # Typically pnpm-lock.yaml, after another Dependabot PR was merged first.
+            if [ "$(gh pr view "$pr" --json mergeable --jq .mergeable)" = "CONFLICTING" ]; then
+              echo "::notice::PR #$pr conflicts with main. Dependabot will rebase it, and CI will run again."
+              exit 0
+            fi
+            exit 1
+          fi
