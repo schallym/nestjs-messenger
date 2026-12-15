@@ -1,5 +1,12 @@
 # @schally/nestjs-messenger-transport-redis
 
+## [1.2.2](https://github.com/schallym/nestjs-messenger/compare/nestjs-messenger-transport-redis-v1.2.1...nestjs-messenger-transport-redis-v1.2.2) (2026-12-15)
+
+
+### Bug Fixes
+
+* **deps:** bump ioredis from 5.11.1 to 6.1.1 ([#109](https://github.com/schallym/nestjs-messenger/issues/109)) ([4cbab6e](https://github.com/schallym/nestjs-messenger/commit/4cbab6e03da2b719e3da56749664d71c6075865e))
+
 ## [1.2.1](https://github.com/schallym/nestjs-messenger/compare/nestjs-messenger-transport-redis-v1.2.0...nestjs-messenger-transport-redis-v1.2.1) (2026-11-03)
 
 
