@@ -56,6 +56,8 @@ MessengerModule.forRoot({
 
 `redis://[username:password@]host[:port][/db]` — or `rediss://…` for TLS. The DSN is
 validated (a typo throws `TransportConnectionError`) and handed to ioredis for parsing.
+The `protocol` and `replyMapping` query parameters are rejected, because they change the
+reply shape the transport parses; set the RESP version with `redisOptions.protocol`.
 
 ## Options (`RedisStreamsTransportOptions`)
 
@@ -68,16 +70,18 @@ validated (a typo throws `TransportConnectionError`) and handed to ioredis for p
 | `consumer` | `<pid>-<uuid>` | Consumer name within the group. |
 | `serializer` | `new JsonSerializer()` | Wire serializer. Construct it with your message classes so `get()` can rebuild them. |
 | `delayKey` | `<stream>:delayed` | Sorted-set key holding not-yet-due delayed messages. |
-| `claimIdleMs` | `30000` | Idle time after which a pending message is reclaimed from a dead consumer. |
+| `claimIdleMs` | `30000` | Idle time after which a pending message, or a delayed one being moved to the stream, is reclaimed from a dead consumer. Must exceed the clock difference between consumers. |
 | `pollIntervalMs` | `50` | Pause between polls when the stream is empty. |
-| `readBatchSize` | `10` | Max messages read per poll. |
-| `redisOptions` | `{}` | Extra ioredis options merged into the connection. |
+| `readBatchSize` | `10` | Max messages read, and max delayed messages moved to the stream, per poll. |
+| `redisOptions` | `{}` | Extra ioredis options merged into the connection, except `replyMapping` (pinned to `legacy`, the reply shape the transport parses). |
 
 ## How it works
 
 - **Delayed delivery** (`DelayStamp`): not-yet-due messages are held in a sorted set
-  keyed by due-time and atomically promoted to the stream when due (a small Lua drain
-  runs each poll).
+  keyed by due-time. Each poll claims up to `readBatchSize` due messages, appends them to
+  the stream, then removes them from the set. If a consumer dies, stalls or loses Redis in
+  between, another one moves them after `claimIdleMs`. Messages already on the stream by
+  then, or that the first consumer still moves afterwards, are delivered twice.
 - **Stalled-message reclaim**: `XAUTOCLAIM` reassigns messages a dead consumer left
   pending (idle past `claimIdleMs`) to a live consumer — the own implementation of the
   reaper pattern (no BullMQ).

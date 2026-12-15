@@ -21,6 +21,25 @@ describe('mapRedisError', () => {
     expect(mapped.message).toContain('send');
   });
 
+  it.each([
+    'Reached the max retries per request limit (which is 20). Refer to "maxRetriesPerRequest" option for details.',
+    'Connection is closed.',
+    "Stream isn't writeable and enableOfflineQueue options is false",
+    'Command aborted due to connection close',
+    'Command cannot be queued during a connection handoff because enableOfflineQueue is false',
+    'All sentinels are unreachable and retry is disabled.',
+  ])('maps a code-less ioredis connection error to TransportConnectionError (%s)', (text) => {
+    const original = new Error(text);
+    const mapped = mapRedisError('send', original);
+    expect(mapped).toBeInstanceOf(TransportConnectionError);
+    expect(mapped.cause).toBe(original);
+  });
+
+  it('keeps a command timeout generic, since the broker may be reachable', () => {
+    const mapped = mapRedisError('send', new Error('Command timed out'));
+    expect(mapped).not.toBeInstanceOf(TransportConnectionError);
+  });
+
   it('maps a NOGROUP error to TransportNotFoundError', () => {
     const mapped = mapRedisError('read', new Error('NOGROUP No such consumer group'));
     expect(mapped).toBeInstanceOf(TransportNotFoundError);
