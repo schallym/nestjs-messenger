@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.4](https://github.com/schallym/nestjs-messenger/compare/nestjs-messenger-transport-google-pubsub-v1.2.3...nestjs-messenger-transport-google-pubsub-v1.2.4) (2026-12-15)
+
+
+### Bug Fixes
+
+* **deps:** bump @google-cloud/pubsub from 6.4.1 to 6.5.0 ([#111](https://github.com/schallym/nestjs-messenger/issues/111)) ([8c228d9](https://github.com/schallym/nestjs-messenger/commit/8c228d9e10f9d58a6c897a2e156a15eda0019e9e))
+
 ## [1.2.3](https://github.com/schallym/nestjs-messenger/compare/nestjs-messenger-transport-google-pubsub-v1.2.2...nestjs-messenger-transport-google-pubsub-v1.2.3) (2026-11-22)
 
 
