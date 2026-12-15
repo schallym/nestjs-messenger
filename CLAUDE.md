@@ -166,17 +166,17 @@ When you're asked to add a feature or fix a bug:
 
 ## Anti-patterns to refuse
 
-- Importing from `nestjs/` or `cli/` inside framework-agnostic modules. Refuse and cite Rule 1.
-- Tests that mock the thing they're supposed to test (e.g., mocking the bus when testing the bus).
-- Transport implementations that don't run the conformance suite.
-- "I'll add coverage later." Coverage is the gate, not the polish.
-- Inventing new stamp types when an existing one works.
-- Adding a dependency on `bullmq` anywhere in `packages/messenger` or `packages/transport-redis`. The Redis transport speaks Redis Streams directly.
-- Wrapping `expect(x).toBeDefined()` calls just to hit a line — that's not a test.
-- **Premature factorization.** A `BaseTransport` class, a `BaseMiddleware` class, or any abstraction extracted from fewer than 3 real callers. See `simplicity-and-duplication` skill.
-- **`utils.ts` / `helpers.ts` / `common.ts` files.** Helpers live with the concept they serve.
-- **Combinatorial boolean flags.** Functions with 3+ booleans that create implicit code paths. Split.
-- **Compression masquerading as simplicity.** Compact one-liners that hurt readability. We optimize for *simple* (one concept), not for *short*.
+- Importing from `nestjs/` or `cli/` inside framework-agnostic modules. Refuse and cite Rule 1
+- Tests that mock the thing they're supposed to test (e.g., mocking the bus when testing the bus)
+- Transport implementations that don't run the conformance suite
+- "I'll add coverage later." Coverage is the gate, not the polish
+- Inventing new stamp types when an existing one works
+- Adding a dependency on `bullmq` anywhere in `packages/messenger` or `packages/transport-redis`. The Redis transport speaks Redis Streams directly
+- Wrapping `expect(x).toBeDefined()` calls just to hit a line — that's not a test
+- **Premature factorization.** A `BaseTransport` class, a `BaseMiddleware` class, or any abstraction extracted from fewer than 3 real callers. See `simplicity-and-duplication` skill
+- **`utils.ts` / `helpers.ts` / `common.ts` files.** Helpers live with the concept they serve
+- **Combinatorial boolean flags.** Functions with 3+ booleans that create implicit code paths. Split
+- **Compression masquerading as simplicity.** Compact one-liners that hurt readability. We optimize for *simple* (one concept), not for *short*
 
 ## Commands cheat sheet
 
