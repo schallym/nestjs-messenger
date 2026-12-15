@@ -1,71 +1,25 @@
-import { randomUUID } from 'node:crypto';
 import {
   Envelope,
   JsonSerializer,
+  TransportConnectionError,
   TransportError,
-  type TransportInterface,
   TransportMessageIdStamp,
 } from '@schally/nestjs-messenger';
 import {
   ConformanceMessage,
   runTransportConformanceTests,
 } from '@schally/nestjs-messenger/testing';
-import { Redis } from 'ioredis';
-import { RedisStreamsTransport, type RedisStreamsTransportOptions } from '../src';
-
-const DSN = process.env.REDIS_DSN ?? 'redis://localhost:6379';
-
-function uniqueStream(): string {
-  return `messenger:test:${randomUUID()}`;
-}
-
-function makeTransport(
-  stream: string,
-  overrides: Partial<RedisStreamsTransportOptions> = {},
-): RedisStreamsTransport {
-  return new RedisStreamsTransport({
-    dsn: DSN,
-    stream,
-    name: stream,
-    serializer: new JsonSerializer([ConformanceMessage]),
-    pollIntervalMs: 10,
-    ...overrides,
-  });
-}
-
-async function deleteStream(stream: string): Promise<void> {
-  const admin = new Redis(DSN);
-  try {
-    await admin.del(stream, `${stream}:delayed`);
-  } finally {
-    admin.disconnect();
-  }
-}
-
-async function receiveOne(transport: TransportInterface, timeoutMs = 5000): Promise<Envelope> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => {
-    controller.abort();
-  }, timeoutMs);
-  timer.unref();
-  try {
-    for await (const envelope of transport.get(controller.signal)) {
-      return envelope;
-    }
-    throw new Error('no message received within the timeout');
-  } finally {
-    controller.abort();
-    clearTimeout(timer);
-  }
-}
-
-function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      resolve();
-    }, ms);
-  });
-}
+import { Redis, type RedisOptions } from 'ioredis';
+import { RedisStreamsTransport } from '../src';
+import {
+  delay,
+  deleteStream,
+  DSN,
+  makeTransport,
+  neverRetry,
+  receiveOne,
+  uniqueStream,
+} from './redis-harness';
 
 // Full transport contract against a real Redis (the dev:brokers / CI Redis service).
 runTransportConformanceTests({
@@ -104,6 +58,21 @@ describe('RedisStreamsTransport (implementation specifics)', () => {
     await full.close();
   });
 
+  it('still delivers messages when redisOptions carries the resp3 reply mapping', async () => {
+    const stream = uniqueStream();
+    // Typed as the full RedisOptions, so `replyMapping` slips past the Omit on the option.
+    const redisOptions: RedisOptions = { replyMapping: 'resp3' };
+    const transport = makeTransport(stream, { redisOptions });
+    await transport.send(new Envelope(new ConformanceMessage('legacy-shape')));
+
+    const received = await receiveOne(transport);
+
+    expect((received.message as ConformanceMessage).id).toBe('legacy-shape');
+    await transport.ack(received);
+    await transport.close();
+    await deleteStream(stream);
+  });
+
   it('throws when acking an envelope without a TransportMessageIdStamp', async () => {
     const stream = uniqueStream();
     const transport = makeTransport(stream);
@@ -140,6 +109,43 @@ describe('RedisStreamsTransport (implementation specifics)', () => {
 
     await transport.close();
     await deleteStream(stream);
+  });
+
+  // Real ioredis against a port nothing listens on: the mapping matches ioredis's own
+  // messages, so these are what catch an upgrade that rewords them.
+  it.each<[string, RedisOptions]>([
+    ['retries are exhausted', { maxRetriesPerRequest: 0 }],
+    ['the client gave up reconnecting', { retryStrategy: neverRetry }],
+    ['the offline queue is disabled', { enableOfflineQueue: false }],
+  ])(
+    'reports an outage as a TransportConnectionError and still closes when %s',
+    async (_case, redisOptions) => {
+      const transport = makeTransport(uniqueStream(), {
+        dsn: 'redis://127.0.0.1:1',
+        redisOptions,
+      });
+
+      await expect(
+        transport.send(new Envelope(new ConformanceMessage('x'))),
+      ).rejects.toBeInstanceOf(TransportConnectionError);
+      await expect(transport.close()).resolves.toBeUndefined();
+    },
+  );
+
+  it('stops reconnecting once closed during an outage', async () => {
+    const retryStrategy = jest.fn(() => 10);
+    const transport = makeTransport(uniqueStream(), {
+      dsn: 'redis://127.0.0.1:1',
+      redisOptions: { enableOfflineQueue: false, retryStrategy },
+    });
+    await delay(100);
+    expect(retryStrategy).toHaveBeenCalled(); // it was reconnecting before the close
+
+    await transport.close();
+    retryStrategy.mockClear();
+    await delay(200);
+
+    expect(retryStrategy).not.toHaveBeenCalled();
   });
 
   it('maps a failure while ensuring the consumer group to a TransportError', async () => {

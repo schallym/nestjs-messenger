@@ -15,6 +15,7 @@ import {
 import { Redis, type RedisOptions } from 'ioredis';
 import { assertValidRedisDsn } from './dsn';
 import { isBusyGroupError, mapRedisError } from './error-mapping';
+import { type DelayedPayload, parseDelayedPayload } from './delayed-payload';
 import {
   parseAutoclaimReply,
   parseRangeReply,
@@ -43,26 +44,33 @@ export interface RedisStreamsTransportOptions {
   readonly serializer?: Serializer;
   /** Sorted-set key holding not-yet-due delayed messages. Default `<stream>:delayed`. */
   readonly delayKey?: string;
-  /** Idle time (ms) after which a pending message is reclaimed from a dead consumer. Default 30000. */
+  /**
+   * Idle time (ms) after which a message held by a dead consumer is taken over: one it read
+   * but never settled, or a delayed one it was moving to the stream. Must exceed the clock
+   * difference between consumers. Default 30000.
+   */
   readonly claimIdleMs?: number;
   /** Pause (ms) between polls when the stream is empty. Default 50. */
   readonly pollIntervalMs?: number;
-  /** Max messages read per poll. Default 10. */
+  /** Max messages read, and max delayed messages moved to the stream, per poll. Default 10. */
   readonly readBatchSize?: number;
-  /** Extra ioredis options merged into the connection. */
-  readonly redisOptions?: RedisOptions;
+  /**
+   * Extra ioredis options merged into the connection. `replyMapping` is excluded: the
+   * transport relies on the `legacy` reply shape.
+   */
+  readonly redisOptions?: Omit<RedisOptions, 'replyMapping'>;
 }
 
-/** Atomically pop every delayed member whose score (due time) is ≤ now. */
-const DRAIN_DUE_SCRIPT = `
-local due = redis.call('ZRANGEBYSCORE', KEYS[1], '0', ARGV[1])
-for _, member in ipairs(due) do redis.call('ZREM', KEYS[1], member) end
+/**
+ * Atomically claim the delayed members whose score (due time) is ≤ now, by pushing their due
+ * time back. They stay in the set until they are on the stream, so a consumer that dies in
+ * between loses nothing: the claim lapses and another consumer moves them. Only the delay key
+ * is touched, because in Redis Cluster mode a script cannot span keys of different slots.
+ */
+const CLAIM_DUE_SCRIPT = `
+local due = redis.call('ZRANGEBYSCORE', KEYS[1], '0', ARGV[1], 'LIMIT', 0, ARGV[3])
+for _, member in ipairs(due) do redis.call('ZADD', KEYS[1], ARGV[2], member) end
 return due`;
-
-interface DelayedPayload {
-  readonly body: string;
-  readonly headers: string;
-}
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => {
@@ -109,7 +117,9 @@ export class RedisStreamsTransport
     this.claimIdleMs = options.claimIdleMs ?? 30_000;
     this.pollIntervalMs = options.pollIntervalMs ?? 50;
     this.readBatchSize = options.readBatchSize ?? 10;
-    this.redis = new Redis(options.dsn, options.redisOptions ?? {});
+    // Pinned after the spread so it overrides redisOptions: under `resp3`, XREADGROUP replies
+    // arrive as objects, which parseReadReply would read as "no entries", stranding messages.
+    this.redis = new Redis(options.dsn, { ...options.redisOptions, replyMapping: 'legacy' });
   }
 
   async send(envelope: Envelope): Promise<Envelope> {
@@ -199,14 +209,24 @@ export class RedisStreamsTransport
       });
     }
     await Promise.allSettled(this.pending);
-    await this.redis.quit();
+    try {
+      await this.redis.quit();
+    } catch {
+      // QUIT failed (outage, client already ended, or timeout). It carries no data, so drop
+      // the connection instead; this also stops ioredis from reconnecting forever.
+      this.redis.disconnect();
+    }
   }
 
   private async pull(): Promise<StreamEntry[]> {
-    await this.drainDueDelayed();
+    const drainError = await this.drainDueDelayed();
     const reclaimed = await this.reclaimStalled();
     const fresh = await this.readBatch();
-    return [...reclaimed, ...fresh];
+    const entries = [...reclaimed, ...fresh];
+    if (entries.length === 0 && drainError !== undefined) {
+      throw drainError;
+    }
+    return entries;
   }
 
   /**
@@ -232,14 +252,38 @@ export class RedisStreamsTransport
     this.groupEnsured = true;
   }
 
-  private async drainDueDelayed(): Promise<void> {
-    const members = (await this.run(
-      'drainDelayed',
-      this.redis.eval(DRAIN_DUE_SCRIPT, 1, this.delayKey, Date.now().toString()),
+  /**
+   * Tracked as one operation, so close() waits for every claimed message to be moved. A
+   * failure is returned, not thrown, so that the stream is still read: a Redis that is out of
+   * memory refuses to move messages, and consuming the stream is what frees that memory.
+   */
+  private async drainDueDelayed(): Promise<TransportError | undefined> {
+    try {
+      await this.run('drainDelayed', this.moveDueToStream());
+      return undefined;
+    } catch (error) {
+      return mapRedisError('drainDelayed', error);
+    }
+  }
+
+  private async moveDueToStream(): Promise<void> {
+    const now = Date.now();
+    const members = (await this.redis.eval(
+      CLAIM_DUE_SCRIPT,
+      1,
+      this.delayKey,
+      now.toString(),
+      (now + this.claimIdleMs).toString(),
+      this.readBatchSize.toString(),
     )) as string[];
     for (const member of members) {
-      const payload = JSON.parse(member) as DelayedPayload;
-      await this.run('drainDelayed', this.appendToStream(payload.body, payload.headers));
+      const payload = parseDelayedPayload(member);
+      if (payload !== undefined) {
+        await this.appendToStream(payload.body, payload.headers);
+      }
+      // Last, so a failure above leaves the message in the set. An unreadable member is
+      // dropped, like any poison entry.
+      await this.redis.zrem(this.delayKey, member);
     }
   }
 
