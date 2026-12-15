@@ -17,6 +17,15 @@ describe('assertValidRedisDsn', () => {
     }).toThrow(TransportConnectionError);
   });
 
+  it.each(['protocol=3', 'protocol=2', 'replyMapping=resp3'])(
+    'rejects a DSN that changes how replies are decoded (?%s)',
+    (query) => {
+      expect(() => {
+        assertValidRedisDsn(`redis://localhost:6379?${query}`);
+      }).toThrow(TransportConnectionError);
+    },
+  );
+
   it('rejects an unsupported scheme', () => {
     expect(() => {
       assertValidRedisDsn('http://localhost:6379');

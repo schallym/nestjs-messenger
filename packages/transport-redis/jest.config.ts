@@ -41,6 +41,7 @@ const config: Config = {
   forceExit: true,
   coverageThreshold: {
     global: { branches: 90, functions: 95, lines: 95, statements: 95 },
+    './src/delayed-payload.ts': STRICT,
     './src/dsn.ts': STRICT,
     './src/error-mapping.ts': STRICT,
     './src/redis-streams.transport.ts': STRICT,

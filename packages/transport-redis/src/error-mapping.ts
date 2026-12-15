@@ -15,6 +15,21 @@ const CONNECTION_ERROR_CODES = new Set([
 ]);
 
 /**
+ * How ioredis rejects commands it cannot deliver, depending on the retry, offline-queue,
+ * pipelining and sentinel options. These errors carry no `code`; the socket error behind
+ * them only reaches the client's `error` event. Timeouts are left out on purpose: the
+ * broker may be reachable and the command may have run.
+ */
+const CONNECTION_ERROR_MESSAGES = [
+  'Reached the max retries per request limit',
+  'Connection is closed.',
+  "Stream isn't writeable",
+  'Command aborted due to connection close',
+  'Command cannot be queued during a connection handoff',
+  'All sentinels are unreachable',
+];
+
+/**
  * Deliberately duck-typed rather than `instanceof Error`: errors minted by Node's core
  * (e.g. the AggregateError of a refused connection) belong to the host realm, and an
  * `instanceof` check fails for them inside a vm (as under jest).
@@ -44,6 +59,15 @@ function socketErrorCode(error: unknown): string | undefined {
   return undefined;
 }
 
+function isConnectionError(error: unknown): boolean {
+  const code = socketErrorCode(error);
+  if (code !== undefined && CONNECTION_ERROR_CODES.has(code)) {
+    return true;
+  }
+  const message = errorMessage(error);
+  return CONNECTION_ERROR_MESSAGES.some((prefix) => message.startsWith(prefix));
+}
+
 /** Whether a Redis error signals that the consumer group already exists (idempotent create). */
 export function isBusyGroupError(error: unknown): boolean {
   return messageProperty(error)?.includes('BUSYGROUP') ?? false;
@@ -61,8 +85,7 @@ export function mapRedisError(operation: string, error: unknown): TransportError
     return error;
   }
   const message = `Redis transport failed during "${operation}": ${errorMessage(error)}`;
-  const code = socketErrorCode(error);
-  if (code !== undefined && CONNECTION_ERROR_CODES.has(code)) {
+  if (isConnectionError(error)) {
     return new TransportConnectionError(message, { cause: error });
   }
   if (errorMessage(error).startsWith('NOGROUP')) {
