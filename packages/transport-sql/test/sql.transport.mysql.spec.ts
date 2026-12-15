@@ -128,11 +128,14 @@ describe('SqlTransport (mysql implementation specifics)', () => {
   it('retries a failed auto-setup instead of caching the rejection', async () => {
     const databaseName = `recover_${randomUUID().replaceAll('-', '').slice(0, 10)}`;
     const url = new URL(DSN);
-    const rootDsn = `mysql://root:messenger@${url.host}`;
-    const rootAdmin = createPool(`${rootDsn}/mysql`);
+    // Root's first login on a fresh server needs the server's RSA key, which mysql2 >= 3.26
+    // refuses to fetch without TLS unless told to. Safe here: a throwaway test server.
+    const rootDsn = (database: string): string =>
+      `mysql://root:messenger@${url.host}/${database}?allowPublicKeyRetrieval=true`;
+    const rootAdmin = createPool(rootDsn('mysql'));
     const queueName = uniqueQueue();
     const transport = new SqlTransport({
-      dsn: `${rootDsn}/${databaseName}`,
+      dsn: rootDsn(databaseName),
       queueName,
       name: queueName,
       serializer: new JsonSerializer([ConformanceMessage]),
