@@ -96,8 +96,8 @@ importers:
         specifier: ^8.23.1
         version: 8.23.1
       ioredis:
-        specifier: ^6.1.1
-        version: 6.1.1
+        specifier: ^6.2.0
+        version: 6.2.0
       kafkajs:
         specifier: ^2.2.4
         version: 2.2.4
@@ -195,8 +195,8 @@ importers:
   packages/transport-redis:
     dependencies:
       ioredis:
-        specifier: ^6.1.1
-        version: 6.1.1
+        specifier: ^6.2.0
+        version: 6.2.0
       tslib:
         specifier: ^2.9.1
         version: 2.9.1
@@ -2157,8 +2157,8 @@ packages:
     resolution: {integrity: sha512-4gd7VpWNQNB4UKKCFFVcp1AVv+FMOgs9NKzjHKusc8jTMhd5eL1NqQqOpE0KzMds804/yHlglp3uxgluOqAPLw==}
     engines: {node: '>= 0.4'}
 
-  ioredis@6.1.1:
-    resolution: {integrity: sha512-aLLXoW/hhTysX3B2DFhVRZSaJ2J58xWDh7Z96Eyvph8sYQI7TBTzQ2emR7dqdHO+2+JpfVJut5zaXHYFJQRhVQ==}
+  ioredis@6.2.0:
+    resolution: {integrity: sha512-83CkI1bvtxX/Cw02kXUpLe4vrc5UX1N4q3iQawwXTiM2/+G0zSzkvUrTxn8fW4dCuWe5yDOd/HoYfmGLtk4Nfg==}
     engines: {node: '>=20.0.0'}
 
   ipaddr.js@1.9.1:
@@ -5711,7 +5711,7 @@ snapshots:
       hasown: 2.0.4
       side-channel: 1.1.1
 
-  ioredis@6.1.1:
+  ioredis@6.2.0:
     dependencies:
       '@ioredis/commands': 2.4.0
       debug: 4.4.3
