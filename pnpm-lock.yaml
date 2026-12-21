@@ -63,8 +63,8 @@ importers:
   e2e:
     devDependencies:
       '@google-cloud/pubsub':
-        specifier: ^6.5.0
-        version: 6.5.0
+        specifier: ^6.5.2
+        version: 6.5.2
       '@nestjs/common':
         specifier: ^12.7.3
         version: 12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)
@@ -157,8 +157,8 @@ importers:
   packages/transport-google-pubsub:
     dependencies:
       '@google-cloud/pubsub':
-        specifier: ^6.5.0
-        version: 6.5.0
+        specifier: ^6.5.2
+        version: 6.5.2
       tslib:
         specifier: ^2.9.1
         version: 2.9.1
@@ -508,8 +508,8 @@ packages:
     resolution: {integrity: sha512-HlBt8JEceIJX9pgikVavq+6umuiEqc1loRwPPJgE8WNiRx1IgAyk9ohhwXwskFbPdzScpb/NKnSQOPy6lJYLFA==}
     engines: {node: '>=22'}
 
-  '@google-cloud/pubsub@6.5.0':
-    resolution: {integrity: sha512-4E38PMp3WbZyso7lH6VHeTU8HVIX9nqVx6KNZ2JZiWdqno+BQHC4CMcMznhq3HOHRGkFv0G1xiu0+/RhBTv/hA==}
+  '@google-cloud/pubsub@6.5.2':
+    resolution: {integrity: sha512-VW0lWDFzatC2VlfeCBW1cht6IsGwpGPqdqoOxSQ7lvMJGd0Zfz6Fi9gWeaxyw/PX0SUEzP7iq+MizIUyWYWz9w==}
     engines: {node: '>=22'}
 
   '@grpc/grpc-js@1.14.7':
@@ -748,8 +748,8 @@ packages:
     resolution: {integrity: sha512-gLyJlPHPZYdAk1JENA9LeHejZe1Ti77/pTeFm/nMXmQH/HFZlcS/O2XJB+L8fkbrNSqhdtlvjBVjxwUYanNH5Q==}
     engines: {node: '>=8.0.0'}
 
-  '@opentelemetry/core@2.12.1':
-    resolution: {integrity: sha512-3hr6Pj0/G0oVgIGb97IVcw9BjZ6eudonKjrmQxw7JquyU/XmVbJelkmyoU0sT/OvHGkv+r1tcrwv8MbSX7aKHw==}
+  '@opentelemetry/core@2.12.2':
+    resolution: {integrity: sha512-4co/p65IsiwdAQznSrZ/V3/ABPp7ymix48IHhTX4ay9fPfb6wXjf5kITJ8yWYGEfclTbEkNIrS1RKR3Bk6CxQg==}
     engines: {node: ^18.19.0 || >=20.6.0}
     peerDependencies:
       '@opentelemetry/api': '>=1.0.0 <1.10.0'
@@ -2044,12 +2044,12 @@ packages:
     resolution: {integrity: sha512-DpLKbNU4WylpxJykQujfCcwYWiV/Jhm50Goo0wrVILAv5jOr9d+H+UR3PhSCD2rCCEIg0uc+G+muBTwD54JhDQ==}
     engines: {node: '>= 0.4'}
 
-  google-auth-library@11.4.0:
-    resolution: {integrity: sha512-srwp45k3yG3hyZhE/RphOhRyFO5bEW7uSKtDfJ8qBL76bgP7gRO16rFbXAF1yzltPPaPLzSG+irOCrtnMONiQg==}
+  google-auth-library@11.4.1:
+    resolution: {integrity: sha512-PendZ+c9zzT1LeDURlleb9yzRsuPQbettzSNd5xZlsNPPOG774NVQhWBwa3gMBmUk0w9L9SHGVYqgj2Ed/lB+g==}
     engines: {node: '>=22'}
 
-  google-gax@6.18.0:
-    resolution: {integrity: sha512-gv5OTOQ0RDINe2RaXLzYjssxi8C7HmrP+lDOZUFYEr9bXtz5NKF/HprcvjgYQRxxj9C9BA6Gk41eryZQHlcVig==}
+  google-gax@6.18.1:
+    resolution: {integrity: sha512-lERnZaz76OyOK+B6BEvTyqqUJUKtR1i4ktKalY9QCfRbW1TmrT/SbbxNHMbzjLTRA3vGbzBeEGGb8PGD/FtXxg==}
     engines: {node: '>=22'}
 
   google-logging-utils@2.4.0:
@@ -3822,11 +3822,11 @@ snapshots:
 
   '@google-cloud/pubsub-api@0.7.0':
     dependencies:
-      google-gax: 6.18.0
+      google-gax: 6.18.1
     transitivePeerDependencies:
       - supports-color
 
-  '@google-cloud/pubsub@6.5.0':
+  '@google-cloud/pubsub@6.5.2':
     dependencies:
       '@google-cloud/paginator': 7.3.0
       '@google-cloud/precise-date': 6.3.0
@@ -3834,12 +3834,12 @@ snapshots:
       '@google-cloud/promisify': 6.3.0
       '@google-cloud/pubsub-api': 0.7.0
       '@opentelemetry/api': 1.9.1
-      '@opentelemetry/core': 2.12.1(@opentelemetry/api@1.9.1)
+      '@opentelemetry/core': 2.12.2(@opentelemetry/api@1.9.1)
       '@opentelemetry/semantic-conventions': 1.39.0
       arrify: 2.0.1
       extend: 3.0.2
-      google-auth-library: 11.4.0
-      google-gax: 6.18.0
+      google-auth-library: 11.4.1
+      google-gax: 6.18.1
       google-logging-utils: 2.4.0
       heap-js: 2.7.3
       is-stream-ended: 0.1.4
@@ -4179,7 +4179,7 @@ snapshots:
 
   '@opentelemetry/api@1.9.1': {}
 
-  '@opentelemetry/core@2.12.1(@opentelemetry/api@1.9.1)':
+  '@opentelemetry/core@2.12.2(@opentelemetry/api@1.9.1)':
     dependencies:
       '@opentelemetry/api': 1.9.1
       '@opentelemetry/semantic-conventions': 1.39.0
@@ -5574,7 +5574,7 @@ snapshots:
       define-properties: 1.2.1
       gopd: 1.2.0
 
-  google-auth-library@11.4.0:
+  google-auth-library@11.4.1:
     dependencies:
       base64-js: 1.5.1
       ecdsa-sig-formatter: 1.0.11
@@ -5585,13 +5585,13 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  google-gax@6.18.0:
+  google-gax@6.18.1:
     dependencies:
       '@grpc/grpc-js': 1.14.7
       '@grpc/proto-loader': 0.8.1
       '@opentelemetry/api': 1.9.1
       duplexify: 4.1.3
-      google-auth-library: 11.4.0
+      google-auth-library: 11.4.1
       google-logging-utils: 2.4.0
       node-fetch: 3.3.2
       object-hash: 3.0.0
